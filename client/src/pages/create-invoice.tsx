@@ -21,7 +21,7 @@ import { Plus, Trash2, Save, ArrowLeft } from "lucide-react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import type { Client, Doctor, Medicine, InvoiceItem } from "@shared/schema";
+import type { Client, Doctor, Medicine, Invoice, InvoiceItem } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -56,6 +56,7 @@ interface CreateInvoicePageProps {
   onSubmit: (data: any) => Promise<void>;
   onCancel: () => void;
   isSubmitting?: boolean;
+  invoice?: Invoice;
 }
 
 export default function CreateInvoicePage({
@@ -65,14 +66,21 @@ export default function CreateInvoicePage({
   onSubmit,
   onCancel,
   isSubmitting,
+  invoice,
 }: CreateInvoicePageProps) {
+  const isEditing = Boolean(invoice);
   const form = useForm<CreateInvoiceForm>({
     resolver: zodResolver(createInvoiceFormSchema),
     defaultValues: {
-      date: new Date().toISOString().slice(0, 10),
-      clientId: "",
-      doctorId: "",
-      items: [],
+      date: invoice ? new Date(invoice.date).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+      clientId: invoice?.clientId || "",
+      doctorId: invoice?.doctorId || "",
+      items: invoice?.items.map((item) => ({
+        medicineId: item.medicineId,
+        batchNo: item.batchNo,
+        expiry: item.expiry,
+        quantity: item.quantity,
+      })) || [],
     },
   });
 
@@ -162,8 +170,10 @@ export default function CreateInvoicePage({
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-3xl font-semibold mb-2">Create Invoice</h1>
-            <p className="text-muted-foreground">Generate a new invoice</p>
+            <h1 className="text-3xl font-semibold mb-2">{isEditing ? "Edit Invoice" : "Create Invoice"}</h1>
+            <p className="text-muted-foreground">
+              {isEditing ? `Update invoice #${invoice?.invoiceNumber}` : "Generate a new invoice"}
+            </p>
           </div>
         </div>
       </div>
@@ -410,7 +420,13 @@ export default function CreateInvoicePage({
                     data-testid="button-save-invoice"
                   >
                     <Save className="h-4 w-4 mr-2" />
-                    {isSubmitting ? "Creating..." : "Create Invoice"}
+                    {isSubmitting
+                      ? isEditing
+                        ? "Saving Changes..."
+                        : "Creating..."
+                      : isEditing
+                        ? "Save Changes"
+                        : "Create Invoice"}
                   </Button>
                 </CardContent>
               </Card>

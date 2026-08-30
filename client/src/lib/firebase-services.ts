@@ -298,6 +298,32 @@ export async function addInvoice(
   }
 }
 
+export async function updateInvoice(
+  id: string,
+  data: any,
+  clientData: Client,
+  doctorData: Doctor,
+  existingInvoice: Invoice
+): Promise<void> {
+  const db = getDb();
+  const subtotal = data.items.reduce((sum: number, item: any) => sum + item.total, 0);
+  const docRef = doc(db, COLLECTIONS.INVOICES, id);
+
+  await updateDoc(docRef, {
+    invoiceNumber: existingInvoice.invoiceNumber,
+    date: typeof data.date === "number" && !isNaN(data.date) ? data.date : existingInvoice.date,
+    clientId: data.clientId,
+    clientName: clientData.patientName,
+    clientAddress: clientData.address,
+    doctorId: data.doctorId,
+    doctorName: doctorData.name,
+    doctorSpecialization: doctorData.specialization,
+    items: data.items,
+    subtotal,
+    total: subtotal,
+  });
+}
+
 export async function deleteInvoice(id: string): Promise<void> {
   const db = getDb();
   const docRef = doc(db, COLLECTIONS.INVOICES, id);

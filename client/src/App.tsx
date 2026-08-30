@@ -50,6 +50,7 @@ function Router() {
   const [dataLoading, setDataLoading] = useState(true);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isCreatingInvoice, setIsCreatingInvoice] = useState(false);
+  const [isUpdatingInvoice, setIsUpdatingInvoice] = useState(false);
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
 
@@ -363,6 +364,32 @@ function Router() {
     }
   };
 
+  const handleUpdateInvoice = async (invoiceId: string, data: any) => {
+    setIsUpdatingInvoice(true);
+    try {
+      const invoice = invoices.find((item) => item.id === invoiceId);
+      const client = clients.find((item) => item.id === data.clientId);
+      const doctor = doctors.find((item) => item.id === data.doctorId);
+
+      if (!invoice || !client || !doctor) {
+        throw new Error("Invoice, client, or doctor not found");
+      }
+
+      await firebaseServices.updateInvoice(invoiceId, data, client, doctor, invoice);
+      toast({ title: "Success", description: "Invoice updated successfully" });
+      setLocation(`/invoices/${invoiceId}`);
+    } catch (error: any) {
+      console.error("Error updating invoice:", error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update invoice",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUpdatingInvoice(false);
+    }
+  };
+
   const handleDeleteInvoice = async (invoiceId: string) => {
     try {
       await firebaseServices.deleteInvoice(invoiceId);
@@ -475,6 +502,31 @@ function Router() {
                   data-testid="page-create-invoice"
                 />
               </Route>
+              <Route path="/invoices/:id/edit">
+                {(params) => {
+                  const invoice = invoices.find((item) => item.id === params.id);
+                  return invoice ? (
+                    <CreateInvoicePage
+                      clients={clients}
+                      doctors={doctors}
+                      medicines={medicines}
+                      invoice={invoice}
+                      onSubmit={(data) => handleUpdateInvoice(invoice.id, data)}
+                      onCancel={() => setLocation(`/invoices/${invoice.id}`)}
+                      isSubmitting={isUpdatingInvoice}
+                      data-testid="page-edit-invoice"
+                    />
+                  ) : (
+                    <InvoicesPage
+                      invoices={invoices}
+                      isLoading={dataLoading}
+                      onCreateNew={() => setLocation("/invoices/create")}
+                      onView={(item) => setLocation(`/invoices/${item.id}`)}
+                      onEdit={(item) => setLocation(`/invoices/${item.id}/edit`)}
+                    />
+                  );
+                }}
+              </Route>
               <Route path="/invoices/:id">
                 {(params) => {
                   const invoice = invoices.find((inv) => inv.id === params.id);
@@ -491,6 +543,7 @@ function Router() {
                       isLoading={dataLoading}
                       onCreateNew={() => setLocation("/invoices/create")}
                       onView={(invoice) => setLocation(`/invoices/${invoice.id}`)}
+                      onEdit={(invoice) => setLocation(`/invoices/${invoice.id}/edit`)}
                     />
                   );
                 }}
@@ -501,6 +554,7 @@ function Router() {
                   isLoading={dataLoading}
                   onCreateNew={() => setLocation("/invoices/create")}
                   onView={(invoice) => setLocation(`/invoices/${invoice.id}`)}
+                      onEdit={(invoice) => setLocation(`/invoices/${invoice.id}/edit`)}
                   data-testid="page-invoices"
                 />
               </Route>

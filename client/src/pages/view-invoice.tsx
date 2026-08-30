@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Printer, Trash2 } from "lucide-react";
+import { ArrowLeft, Printer, Pencil, Trash2 } from "lucide-react";
 import type { Invoice } from "@shared/schema";
 import { InvoicePrint } from "@/components/invoice-print";
 import { useReactToPrint } from "react-to-print";
@@ -9,10 +9,11 @@ import { useReactToPrint } from "react-to-print";
 interface ViewInvoicePageProps {
   invoice: Invoice;
   onBack: () => void;
+  onEdit?: () => void;
   onDelete?: () => Promise<void>;
 }
 
-export default function ViewInvoicePage({ invoice, onBack, onDelete }: ViewInvoicePageProps) {
+export default function ViewInvoicePage({ invoice, onBack, onEdit, onDelete }: ViewInvoicePageProps) {
   const componentRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = useReactToPrint({
@@ -48,6 +49,12 @@ export default function ViewInvoicePage({ invoice, onBack, onDelete }: ViewInvoi
             <Printer className="h-4 w-4 mr-2" />
             Print Invoice
           </Button>
+          {onEdit && (
+            <Button onClick={onEdit} variant="outline" data-testid="button-edit-invoice">
+              <Pencil className="h-4 w-4 mr-2" />
+              Edit
+            </Button>
+          )}
           {onDelete && (
             <Button onClick={handleDelete} variant="destructive" data-testid="button-delete-invoice">
               <Trash2 className="h-4 w-4 mr-2" />

@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Eye, FileText } from "lucide-react";
+import { Plus, Eye, Pencil, FileText } from "lucide-react";
 import type { Invoice } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,7 @@ interface InvoicesPageProps {
   isLoading?: boolean;
   onCreateNew: () => void;
   onView: (invoice: Invoice) => void;
+  onEdit: (invoice: Invoice) => void;
 }
 
 export default function InvoicesPage({
@@ -27,6 +28,7 @@ export default function InvoicesPage({
   isLoading,
   onCreateNew,
   onView,
+  onEdit,
 }: InvoicesPageProps) {
   return (
     <div className="space-y-6">
@@ -93,14 +95,26 @@ export default function InvoicesPage({
                         ₹{invoice.total.toFixed(2)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => onView(invoice)}
-                          data-testid={`button-view-invoice-${invoice.id}`}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onView(invoice)}
+                            data-testid={`button-view-invoice-${invoice.id}`}
+                            aria-label={`View invoice ${invoice.invoiceNumber}`}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onEdit(invoice)}
+                            data-testid={`button-edit-invoice-${invoice.id}`}
+                            aria-label={`Edit invoice ${invoice.invoiceNumber}`}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
