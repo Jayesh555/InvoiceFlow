@@ -1,7 +1,6 @@
 import { forwardRef } from "react";
 import { format } from "date-fns";
 import type { Invoice } from "@shared/schema";
-import { Separator } from "@/components/ui/separator";
 
 // Helper: convert numbers to words (INR-friendly)
 function numberToWords(amount: number): string {
@@ -90,69 +89,77 @@ export const InvoicePrint = forwardRef<HTMLDivElement, InvoicePrintProps>(
     return (
       <div
         ref={ref}
-        className="bg-white text-black p-12 max-w-4xl mx-auto w-full"
+        className="invoice-print mx-auto w-full max-w-4xl bg-white p-4 text-slate-900 sm:p-5"
       >
         <style type="text/css" media="print">
           {`
             @media print {
-              body { 
+              body {
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
               }
-              @page { margin: 0.5in; }
+              @page { size: A4 portrait; margin: 8mm; }
+              .invoice-print {
+                box-sizing: border-box;
+                width: 100% !important;
+                max-width: none !important;
+                padding: 0 !important;
+              }
+              .invoice-content > * + * { margin-top: 6px !important; }
+              .invoice-table { table-layout: fixed; }
+              .invoice-table th, .invoice-table td { padding: 3px 4px !important; }
+              .invoice-table tr { break-inside: avoid; page-break-inside: avoid; }
+              .invoice-print img { display: block !important; visibility: visible !important; }
+              .invoice-stamp { opacity: 1 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
             }
           `}
         </style>
 
-        <div className="space-y-6">
-         <div className="pt-3 border-t border-gray-300 text-center text-xs text-gray-600">
-            <p>SUBJECT TO MALEGAON JURISDICTION</p>
-          </div>
+        <div className="invoice-content space-y-3">
           {/* Header with Medical Info and Invoice Details */}
-          <div className="grid grid-cols-2 gap-8">
+          <div className="grid grid-cols-2 gap-4 border-b-2 border-blue-900 pb-3">
             {/* Left Side - Medical Information */}
-            <div className="border-r-2 border-black pr-6">
-              <h2 className="text-xl font-bold mb-4">
+            <div className="border-r-2 border-blue-200 pr-4">
+              <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-blue-700">
+                Medical & General Stores
+              </p>
+              <h2 className="mb-2 text-xl font-bold text-blue-950">
                 Bafana Medical & General Stores
               </h2>
-              <div className="space-y-2 text-sm">
+              <div className="space-y-1 text-xs">
                 <div>
-                  {/* <p className="font-semibold">Address:</p> */}
-                  <p className="text-gray-700">
+                  <p className="text-slate-600">
                     359, A/P- Dabhadi, Dist:- Nashik, Maharashtra - 423203
                   </p>
                 </div>
                 <div>
                   {/* <p className="font-semibold">Mobile:</p> */}
-                  <p className="text-gray-700">+91 9923454313</p>
+                  <p className="text-slate-600">+91 9923454313</p>
                 </div>
               </div>
             </div>
 
             {/* Right Side - Invoice Details */}
-            <div className="pl-6">
-              {/* <h2 className="text-xl font-bold mb-4 text-center">
-                MEDICAL INVOICE
-              </h2> */}
-              <div className="space-y-2">
-                <div className="">
-                  <p className="text-xs text-black">
-                    INVOICE NO.: {invoice.invoiceNumber}
+            <div className="space-y-2 rounded-md bg-blue-50 p-3">
+              <div className="space-y-1">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">
+                    Invoice Number
                   </p>
-                  {/* <p className="text-s font-bold font-mono">
+                  <p className="text-base font-extrabold text-blue-950">
                     {invoice.invoiceNumber}
-                  </p> */}
-                </div>
-                <div className="">
-                  <p className="text-xs text-black">
-                    DATE : {format(new Date(invoice.date), "dd MMM yyyy")}
                   </p>
-                  {/* <p className="text-s font-semibold">
-                    {format(new Date(invoice.date), "dd MMM yyyy")}
-                  </p> */}
                 </div>
-                <div className="">
-                  <div className="space-y-1 text-xs">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">
+                    Invoice Date
+                  </p>
+                  <p className="text-sm font-semibold text-slate-800">
+                    {format(new Date(invoice.date), "dd MMM yyyy")}
+                  </p>
+                </div>
+                <div>
+                  <div className="space-y-0.5 text-[9px]">
                     <p>
                       <span className="font-semibold">License No.:</span>{" "}
                       NK20/241784 NK21/241786
@@ -175,89 +182,83 @@ export const InvoicePrint = forwardRef<HTMLDivElement, InvoicePrintProps>(
             </div>
           </div>
 
-          <Separator className="bg-gray-300" />
-
           {/* Patient and Doctor Info */}
-          <div className="grid grid-cols-2 gap-8">
+          <div className="grid grid-cols-2 gap-4 rounded-md border border-blue-100 p-3">
             <div>
-              <h3 className="text-sm font-semibold text-gray-600 uppercase mb-2">
+              <h3 className="mb-1 text-[9px] font-bold uppercase tracking-wide text-blue-800">
                 Patient Name
               </h3>
-              <div className="space-y-1">
-                <p className="font-semibold text-m">{invoice.clientName}</p>
-                <p className="text-sm">{invoice.clientAddress}</p>
-                {/* <p className="text-sm">Mobile: {invoice.clientMobile}</p>
-                <p className="text-sm">Contact: {invoice.clientContact}</p> */}
+              <div className="space-y-0.5 text-xs">
+                <p className="font-semibold">{invoice.clientName}</p>
+                <p className="text-slate-600">{invoice.clientAddress}</p>
               </div>
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-gray-600 uppercase mb-2">
+              <h3 className="mb-1 text-[9px] font-bold uppercase tracking-wide text-blue-800">
                 Doctor Name
               </h3>
-              <div className="space-y-1">
-                <p className="font-semibold text-m">Dr. {invoice.doctorName}</p>
-                <p className="text-sm">{invoice.doctorSpecialization}</p>
+              <div className="space-y-0.5 text-xs">
+                <p className="font-semibold">Dr. {invoice.doctorName}</p>
+                <p className="text-slate-600">{invoice.doctorSpecialization}</p>
               </div>
             </div>
           </div>
-
-          <Separator className="bg-gray-300" />
 
           {/* Items Table */}
           <div>
             {/* <h3 className="text-sm font-semibold text-gray-600 uppercase mb-3">
               Prescribed Medicines
             </h3> */}
-            <table className="w-full border-collapse text-xs">
+            <table className="invoice-table w-full border-collapse text-[10px] leading-tight">
               <thead>
-                <tr className="border-b-2 border-black">
-                  <th className="text-center py-2 text-xs font-semibold">
+                <tr className="border-b-2 border-blue-900 bg-blue-900 text-white">
+                  <th className="py-1 text-center font-semibold">
                     Category
                   </th>
-                  <th className="text-left py-2 text-xs font-semibold">
+                  <th className="py-1 text-left font-semibold">
                     Product Name
                   </th>
-                  <th className="text-center py-2 text-xs font-semibold">
+                  <th className="py-1 text-center font-semibold">
                     Manufacturer
                   </th>
-                  <th className="text-center py-2 text-xs font-semibold">
+                  <th className="py-1 text-center font-semibold">
                     Batch No.
                   </th>
-                  <th className="text-center py-2 text-xs font-semibold">
+                  <th className="py-1 text-center font-semibold">
                     Exp.
                   </th>
-                  <th className="text-right py-2 text-xs font-semibold">Qty</th>
-                  <th className="text-right py-2 text-xs font-semibold">
+                  <th className="py-1 text-right font-semibold">Qty</th>
+                  <th className="py-1 text-right font-semibold">
                     Rate
                   </th>
-                  <th className="text-right py-2 text-xs font-semibold">
+                  <th className="py-1 text-right font-semibold">
                     Total
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {invoice.items.map((item: any, index) => (
-                  <tr key={index} className="border-b border-gray-200">
-                    <td className="py-2 text-xs text-center">
+                  <tr key={index} className={index % 2 === 0 ? "border-b border-slate-200 bg-blue-50/40" : "border-b border-slate-200"}>
+                    <td className="py-1 text-center">
                       {item.category}
                     </td>
-                    <td className="py-2 text-xs">{item.medicineName}</td>
-                    <td className="py-2 text-xs text-center">
+                    <td className="py-1 font-medium">{item.medicineName}</td>
+                    <td className="py-1 text-center">
                       {item.manufacturer || "-"}
                     </td>
-                    <td className="py-2 text-xs text-center font-mono">
+                    <td className="py-1 text-center font-mono">
                       {item.batchNo || "-"}
                     </td>
-                    <td className="py-2 text-xs text-center font-mono">
+                    <td className="py-1 text-center font-mono">
                       {item.expiry || "-"}
                     </td>
-                    <td className="py-2 text-xs text-center">
+                    <td className="py-1 text-center">
                       {item.quantity}
                     </td>
-                    <td className="py-2 text-xs text-right font-mono">
+                    <td className="py-1 text-right font-mono">
                       ₹{item.price.toFixed(2)}
                     </td>
-                    <td className="py-2 text-xs text-right font-mono">
+                    <td className="py-1 text-right font-mono">
                       ₹{item.total.toFixed(2)}
                     </td>
                   </tr>
@@ -267,37 +268,37 @@ export const InvoicePrint = forwardRef<HTMLDivElement, InvoicePrintProps>(
           </div>
 
           {/* Totals */}
-          <div className="flex justify-between items-start mt-6">
-            <div className="text-sm font-semibold pt-2">
-              <div className="flex items-center gap-4">
-                <span>Prop./Auth. Sign-</span>
+          <div className="grid grid-cols-2 items-center gap-3 border-t border-blue-100 pt-2">
+            <div>
+              <p className="max-w-md text-[10px] font-medium text-slate-600">
+                Amount in words: {amountInWords}
+              </p>
+              <div className="mt-2 flex items-center gap-2">
+                <span className="text-[10px] font-semibold text-slate-700">Prop./Auth. Sign</span>
                 <img
-                  src="/signature.jpeg"
-                  alt="Signature"
-                  className="h-12 w-32 object-contain"
+                  src="/signature-blue.png"
+                  alt="Authorized signature"
+                  className="h-9 w-24 object-contain"
                 />
-                 <div className="pr-4 pl-4 text-sm">{amountInWords}</div>
               </div>
-             
             </div>
-            <div className="w-62 space-y-2">
-              {/* <div className="flex justify-between py-2 border-t-2 border-black">
-                <span className="font-semibold">Subtotal:</span>
-                <span className="font-mono">
-                  ₹{invoice.subtotal.toFixed(2)}
-                </span>
-              </div> */}
-              <div className="flex justify-between py-2 text-md font-bold border-t-2 border-black">
-                <span>TOTAL:</span>
-                <span className="font-mono pl-10">₹{invoice.total.toFixed(2)}</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-right text-sm font-bold text-blue-950">
+                <p>TOTAL</p>
+                <p className="font-mono">₹{invoice.total.toFixed(2)}</p>
               </div>
+              <img
+                src="/medical-stamp.png"
+                alt="Bafana Medical stamp"
+                className="invoice-stamp h-20 w-20 rotate-[-6deg] object-contain"
+              />
             </div>
           </div>
 
           {/* Footer */}
-          <div className="mt-12 pt-6 border-t border-gray-300 text-center text-xs text-gray-600">
-            <p>COUNSULT DOCTORE BEFORE USE</p>
-            <p className="mt-1">
+          <div className="border-t border-blue-100 pt-2 text-center text-[9px] text-slate-500">
+            <p>SUBJECT TO MALEGAON JURISDICTION · CONSULT DOCTOR BEFORE USE</p>
+            <p>
               COMPOSITION TAXABLE PERSON NOT ELIGIBLE TO COLLECT TAX ON SUPPLIES
             </p>
           </div>

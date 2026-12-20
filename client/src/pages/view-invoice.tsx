@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Printer, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Printer, Trash2 } from "lucide-react";
 import type { Invoice } from "@shared/schema";
 import { InvoicePrint } from "@/components/invoice-print";
 import { useReactToPrint } from "react-to-print";
@@ -13,12 +13,21 @@ interface ViewInvoicePageProps {
   onDelete?: () => Promise<void>;
 }
 
-export default function ViewInvoicePage({ invoice, onBack, onEdit, onDelete }: ViewInvoicePageProps) {
+export default function ViewInvoicePage({
+  invoice,
+  onBack,
+  onEdit,
+  onDelete,
+}: ViewInvoicePageProps) {
   const componentRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = useReactToPrint({
     contentRef: componentRef,
     documentTitle: `Invoice-${invoice.invoiceNumber}`,
+    onBeforePrint: async () => {
+      const images = componentRef.current?.querySelectorAll("img") ?? [];
+      await Promise.all(Array.from(images, (image) => image.decode()));
+    },
   });
 
   const handleDelete = async () => {
@@ -41,7 +50,7 @@ export default function ViewInvoicePage({ invoice, onBack, onEdit, onDelete }: V
           </Button>
           <div>
             <h1 className="text-3xl font-semibold mb-2">View Invoice</h1>
-            <p className="text-muted-foreground">Invoice #{invoice.invoiceNumber}</p>
+            <p className="font-semibold text-blue-900">Invoice #{invoice.invoiceNumber}</p>
           </div>
         </div>
         <div className="flex gap-2">

@@ -10,6 +10,7 @@ import {
   onSnapshot,
   runTransaction,
   Timestamp,
+  where,
   type Unsubscribe,
 } from "firebase/firestore";
 import { getFirebaseDb } from "./firebase";
@@ -238,28 +239,50 @@ export async function addInvoice(
   // Use a transaction on a `counters/invoices` doc to generate a unique, incremental
   // invoice number in the format BAF-000001. This avoids collisions when multiple
   // clients create invoices concurrently.
+  const requestedNumber =
+    typeof data.invoiceNumber === "string" ? data.invoiceNumber.trim() : "";
+  const existingRequestedNumber = requestedNumber
+    ? await getDocs(
+        query(
+          collection(db, COLLECTIONS.INVOICES),
+          where("invoiceNumber", "==", requestedNumber),
+        ),
+      )
+    : null;
+  if (existingRequestedNumber && !existingRequestedNumber.empty) {
+    throw new Error(`Invoice number "${requestedNumber}" is already in use.`);
+  }
+  const invoiceDocRef = doc(collection(db, COLLECTIONS.INVOICES));
+
   try {
     const result = await runTransaction(db, async (tx) => {
       const counterRef = doc(db, "counters", "invoices");
-      let nextNumber = 1;
-
-      try {
-        const counterSnap = await tx.get(counterRef as any);
-        if (counterSnap.exists()) {
-          const dataVal: any = counterSnap.data();
-          nextNumber = (dataVal.lastNumber || 0) + 1;
-          tx.update(counterRef as any, { lastNumber: nextNumber });
-        } else {
-          tx.set(counterRef as any, { lastNumber: nextNumber });
-        }
-      } catch (err) {
-        // If reading the counter fails, still attempt to set it to 1
-        tx.set(counterRef as any, { lastNumber: nextNumber });
+      const counterSnap = await tx.get(counterRef);
+      const nextNumber = (counterSnap.exists()
+        ? Number(counterSnap.data().lastNumber) || 0
+        : 0) + 1;
+      const invoiceNumber = requestedNumber || `BAF-${String(nextNumber).padStart(6, "0")}`;
+      const numberRef = doc(
+        db,
+        "invoiceNumbers",
+        encodeURIComponent(invoiceNumber.toLowerCase()),
+      );
+      const numberSnap = await tx.get(numberRef);
+      if (numberSnap.exists()) {
+        throw new Error(`Invoice number "${invoiceNumber}" is already in use.`);
       }
 
-      const invoiceNumber = `BAF-${String(nextNumber).padStart(6, "0")}`;
+      const customSequence = /^BAF-(\d+)$/i.exec(invoiceNumber);
+      const lastNumber = Math.max(
+        nextNumber,
+        customSequence ? Number(customSequence[1]) : 0,
+      );
+      if (counterSnap.exists()) {
+        tx.update(counterRef, { lastNumber });
+      } else {
+        tx.set(counterRef, { lastNumber });
+      }
 
-      const invoiceDocRef = doc(collection(db, COLLECTIONS.INVOICES));
       const invoiceRecord = {
         invoiceNumber,
         date: typeof data.date === "number" && !isNaN(data.date)
@@ -280,6 +303,7 @@ export async function addInvoice(
       };
 
       tx.set(invoiceDocRef as any, invoiceRecord);
+      tx.set(numberRef, { invoiceId: invoiceDocRef.id });
 
       return { id: invoiceDocRef.id, ...invoiceRecord } as Invoice;
     });
@@ -307,20 +331,81 @@ export async function updateInvoice(
 ): Promise<void> {
   const db = getDb();
   const subtotal = data.items.reduce((sum: number, item: any) => sum + item.total, 0);
-  const docRef = doc(db, COLLECTIONS.INVOICES, id);
+  const invoiceNumber =
+    typeof data.invoiceNumber === "string" && data.invoiceNumber.trim()
+      ? data.invoiceNumber.trim()
+      : existingInvoice.invoiceNumber;
+  const invoiceRef = doc(db, COLLECTIONS.INVOICES, id);
+  const duplicateNumbers = await getDocs(
+    query(
+      collection(db, COLLECTIONS.INVOICES),
+      where("invoiceNumber", "==", invoiceNumber),
+    ),
+  );
+  if (duplicateNumbers.docs.some((invoice) => invoice.id !== id)) {
+    throw new Error(`Invoice number "${invoiceNumber}" is already in use.`);
+  }
 
-  await updateDoc(docRef, {
-    invoiceNumber: existingInvoice.invoiceNumber,
-    date: typeof data.date === "number" && !isNaN(data.date) ? data.date : existingInvoice.date,
-    clientId: data.clientId,
-    clientName: clientData.patientName,
-    clientAddress: clientData.address,
-    doctorId: data.doctorId,
-    doctorName: doctorData.name,
-    doctorSpecialization: doctorData.specialization,
-    items: data.items,
-    subtotal,
-    total: subtotal,
+  await runTransaction(db, async (tx) => {
+    const counterRef = doc(db, "counters", "invoices");
+    const numberRef = doc(
+      db,
+      "invoiceNumbers",
+      encodeURIComponent(invoiceNumber.toLowerCase()),
+    );
+    const [invoiceSnap, counterSnap, numberSnap] = await Promise.all([
+      tx.get(invoiceRef),
+      tx.get(counterRef),
+      tx.get(numberRef),
+    ]);
+
+    if (!invoiceSnap.exists()) {
+      throw new Error("Invoice not found.");
+    }
+    if (numberSnap.exists() && numberSnap.data().invoiceId !== id) {
+      throw new Error(`Invoice number "${invoiceNumber}" is already in use.`);
+    }
+
+    const previousNumber = invoiceSnap.data().invoiceNumber;
+    const previousNumberRef =
+      typeof previousNumber === "string"
+        ? doc(db, "invoiceNumbers", encodeURIComponent(previousNumber.toLowerCase()))
+        : null;
+    const previousNumberSnap =
+      previousNumberRef && previousNumberRef.path !== numberRef.path
+        ? await tx.get(previousNumberRef)
+        : null;
+
+    tx.update(invoiceRef, {
+      invoiceNumber,
+      date: typeof data.date === "number" && !isNaN(data.date) ? data.date : existingInvoice.date,
+      clientId: data.clientId,
+      clientName: clientData.patientName,
+      clientAddress: clientData.address,
+      doctorId: data.doctorId,
+      doctorName: doctorData.name,
+      doctorSpecialization: doctorData.specialization,
+      items: data.items,
+      subtotal,
+      total: subtotal,
+    });
+    tx.set(numberRef, { invoiceId: id });
+    if (
+      previousNumberRef &&
+      previousNumberRef.path !== numberRef.path &&
+      previousNumberSnap?.exists() &&
+      previousNumberSnap.data().invoiceId === id
+    ) {
+      tx.delete(previousNumberRef);
+    }
+
+    const customSequence = /^BAF-(\d+)$/i.exec(invoiceNumber);
+    const currentLastNumber = counterSnap.exists()
+      ? Number(counterSnap.data().lastNumber) || 0
+      : 0;
+    if (customSequence && Number(customSequence[1]) > currentLastNumber) {
+      tx.set(counterRef, { lastNumber: Number(customSequence[1]) });
+    }
   });
 }
 

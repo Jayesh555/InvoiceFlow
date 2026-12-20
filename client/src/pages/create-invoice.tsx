@@ -34,6 +34,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 
 const createInvoiceFormSchema = z.object({
+  invoiceNumber: z.string().trim().max(40, "Invoice number must be 40 characters or fewer").optional(),
   date: z.string().min(1, "Date is required"),
   clientId: z.string().min(1, "Client is required"),
   doctorId: z.string().min(1, "Doctor is required"),
@@ -72,6 +73,7 @@ export default function CreateInvoicePage({
   const form = useForm<CreateInvoiceForm>({
     resolver: zodResolver(createInvoiceFormSchema),
     defaultValues: {
+      invoiceNumber: invoice?.invoiceNumber || "",
       date: invoice ? new Date(invoice.date).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
       clientId: invoice?.clientId || "",
       doctorId: invoice?.doctorId || "",
@@ -148,6 +150,7 @@ export default function CreateInvoicePage({
     });
 
     const invoiceData = {
+      invoiceNumber: data.invoiceNumber || undefined,
       date: new Date(data.date).getTime(),
       clientId: data.clientId,
       doctorId: data.doctorId,
@@ -188,6 +191,25 @@ export default function CreateInvoicePage({
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="invoiceNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Invoice Number</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder={
+                                isEditing ? "Enter invoice number" : "Leave blank to auto-generate"
+                              }
+                              maxLength={40}
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <FormField
                       control={form.control}
                       name="date"

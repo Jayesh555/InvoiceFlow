@@ -534,6 +534,7 @@ function Router() {
                     <ViewInvoicePage
                       invoice={invoice}
                       onBack={() => setLocation("/invoices")}
+                      onEdit={() => setLocation(`/invoices/${invoice.id}/edit`)}
                       onDelete={() => handleDeleteInvoice(invoice.id)}
                       data-testid="page-view-invoice"
                     />

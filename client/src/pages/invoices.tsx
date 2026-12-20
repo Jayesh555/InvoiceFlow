@@ -80,7 +80,7 @@ export default function InvoicesPage({
                 <TableBody>
                   {invoices.map((invoice) => (
                     <TableRow key={invoice.id} data-testid={`row-invoice-${invoice.id}`}>
-                      <TableCell className="font-mono font-medium">
+                      <TableCell className="font-mono font-bold text-blue-900">
                         {invoice.invoiceNumber}
                       </TableCell>
                       <TableCell>
